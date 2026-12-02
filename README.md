@@ -108,7 +108,9 @@ only when the previous head and integration base are verified and the
 source is unchanged; otherwise the affected checks run. The packaged
 WordPress readme.txt is metadata, not an unshipped document.
 
-From a committed candidate, preview or execute the same selection:
+From a committed candidate, preview or execute the same selection. Use the
+exact integration-base SHA instead of `main` if the local branch is stale;
+uncommitted edits are not included in the candidate diff:
 
 ```bash
 python3 -B scripts/check_changes.py --base main --list
