@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from support_clock import PollClock
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,11 @@ import ach_customizer_status_extension as extension
 
 class ExtensionTests(unittest.TestCase):
     def setUp(self):
+        # All worker probes in this fixture are simulated. Preserve polling
+        # iterations and deadline behavior without sleeping in wall time.
+        clock = patch.object(extension, "time", PollClock())
+        clock.start()
+        self.addCleanup(clock.stop)
         self.tmp = tempfile.TemporaryDirectory(prefix="ach-status-ext-test-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)

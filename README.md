@@ -11,7 +11,7 @@ A native aaPanel plugin for **inspect → preview → explicit apply → recheck
 3. Choose **Manage a website** or **Websites → Summary & changes**, select the exact native website, and start with a read-only inspection of its task. Use explicit **Apply**, **Recheck** and **Restore** only for the chosen operation.
 4. **Optional:** install the separately versioned `ach-aapanel-bridge-vX.Y.Z.zip` through **WordPress → Plugins → Add New → Upload Plugin** only for supported WordPress Cache integration. The Bridge is not embedded in or required by the native ZIP.
 
-The WordPress Bridge 0.1.11 includes Persian (`fa_IR`) and uses
+The WordPress Bridge includes Persian (`fa_IR`) and uses
 WordPress's current administration locale, with English fallback. Its
 product name and technical identifiers remain unchanged; the native
 aaPanel interface is independent. Obtain the actual published Bridge
@@ -25,11 +25,8 @@ A successful import does **not** prove that aaPanel's resident Python helpers we
 
 ## What you can do
 
-The task-first destinations below describe the redesigned interface
-introduced in Native 0.1.101 and subsequently refined, including the shared
-wrapped-approval spacing correction in PR #139. The authoritative
-published package and its actual availability are recorded in GitHub
-Releases, not implied by this source guide.
+The task-first destinations below describe the native interface.
+Published package availability is recorded in GitHub Releases.
 
 | Start here | Tasks and boundaries |
 | --- | --- |
@@ -61,8 +58,7 @@ The optional [ACh aaPanel Bridge](wordpress/ach-aapanel-bridge/README.md) is a s
 ## Task-first interface redesign
 
 The [accepted screen and task contract](docs/UX-REDESIGN.md) defines the
-five-destination native shell and task-stage navigation. S1–S5 were merged
-through PRs #129–#133 and refined through #136. The UI groups the original
+five-destination native shell and task-stage navigation. The UI groups the original
 module-owned controls without another privileged writer, permission route or
 recovery store. Task navigation alone never authorizes a write. Direct task
 shortcuts open their named stage without silently selecting a website or
@@ -104,13 +100,36 @@ python3 -B scripts/build_plugin.py --output /tmp/ach-customizer.zip
 python3 -B scripts/build_wordpress_bridge.py --output /tmp/ach-aapanel-bridge.zip
 ```
 
-The checked-in [CI workflow](.github/workflows/ci.yml) compiles Python, runs source/unit/API/UI tests, validates the embedded JavaScript, lints companion PHP and builds both ZIPs. Locally:
+The [CI workflow](.github/workflows/ci.yml) selects checks from the actual
+PR integration diff. Documentation-only PRs (README.md, AGENTS.md,
+docs/, the unshipped Bridge README.md and .gitignore) do not start CI.
+A documentation-only follow-up to a code PR reuses a successful check
+only when the previous head and integration base are verified and the
+source is unchanged; otherwise the affected checks run. The packaged
+WordPress readme.txt is metadata, not an unshipped document.
+
+From a committed candidate, preview or execute the same selection:
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_*.py'
-node --test tests/test_inventory_ui.cjs
-sh -n plugin/ach_customizer/install.sh
+python3 -B scripts/check_changes.py --base main --list
+python3 -B scripts/check_changes.py --base main
 ```
+
+Use an explicit full check when changing the selector/CI mechanism,
+when the affected scope is unknown, or when broader integration/release
+evidence is warranted:
+
+```bash
+python3 -B scripts/check_changes.py --full
+```
+
+The normal PR checks exercise GitHub's synthetic merge candidate. Merging
+that checked candidate does not automatically repeat the suite on main;
+a direct source change outside that path needs its own relevant evidence.
+Manual Actions dispatch runs the full suite. Python, Node and PHP are
+used only where relevant; native and Bridge packaging checks are separate.
+No separate ZIP build, PHP lint or JavaScript parse is repeated when the
+selected tests already prove it.
 
 The isolated real-DOM task/geometry and Status 50x checks use Playwright,
 Chromium and the pinned aaPanel jQuery 2.2.4 test fixture documented in

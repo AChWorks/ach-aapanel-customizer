@@ -8,6 +8,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
+from support_clock import PollClock
 
 ROOT = Path(__file__).resolve().parents[1] / "plugin" / "ach_customizer"
 sys.path.insert(0, str(ROOT))
@@ -64,6 +65,11 @@ class FakeNginx:
 
 class UnboundRouteTests(unittest.TestCase):
     def setUp(self):
+        # All worker probes in this fixture are simulated. Preserve polling
+        # iterations and deadline behavior without sleeping in wall time.
+        clock = patch.object(subject, "time", PollClock())
+        clock.start()
+        self.addCleanup(clock.stop)
         self.tmp = tempfile.TemporaryDirectory(prefix="ach-http-unbound-")
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)

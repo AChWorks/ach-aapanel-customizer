@@ -13,7 +13,12 @@ unfinished compatibility and acceptance live in
 
 **Owner decision:** Keep the single existing Running aaPanel QA VM at `ach-aapanel-qa/aac-native-qa-20261118` on AI Test Server. Its identity, authorized credential workflow, scope and verified state are maintained in [Issue #21](https://github.com/AChWorks/ach-aapanel-customizer/issues/21). Do not provision, clone, replace, stop or delete that VM, reset its existing credential or create disposable snapshots. Use only reversible task-owned fixtures on that VM and preserve unrelated websites and Recovery records. Prior guests and snapshots are historical evidence, not reusable targets.
 
-The [Native 0.1.98 installed acceptance receipt](https://github.com/AChWorks/ach-aapanel-customizer/issues/21#issuecomment-7083011262) proves official aaPanel 8.0.7 import, **69/69 source file identity**, authenticated UI and bounded Guard Apply/Restore/source-drift recovery. A resident Python helper initially remained stale despite the official import and matching entrypoint/manifest version; a verified panel-only reload resolved that specific mismatch. This is not a license to restart every aaPanel installation or to claim untested modules were retested. Consult the [upgrade runbook](aapanel-upgrade-recovery.md).
+A successful import and matching entrypoint/manifest version do not
+establish fresh resident Python helpers. If actual behavior indicates a
+stale helper, use the [upgrade runbook](aapanel-upgrade-recovery.md).
+A necessary, controlled panel-only reload is authorized on the retained
+QA VM under Issue #21; this is not a general instruction to restart
+other installations. Installed acceptance receipts live in #21.
 
 ## Evidence versus support
 

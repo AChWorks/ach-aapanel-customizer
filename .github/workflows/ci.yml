@@ -1,39 +1,43 @@
 name: Source checks
+run-name: ${{ github.event_name == 'pull_request' && format('Source checks PR {0} base {1}', github.event.pull_request.number, github.event.pull_request.base.sha) || 'Full source checks' }}
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'AGENTS.md'
+      - '.gitignore'
+      - 'docs/**'
+      - 'wordpress/ach-aapanel-bridge/README.md'
+  workflow_dispatch:
+
+concurrency:
+  group: source-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
-      - name: Compile plugin Python sources
-        run: python3 -B -m compileall -q plugin/ach_customizer scripts tests
-      - name: Unit and package tests
-        run: PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Parse embedded UI JavaScript
+        with:
+          # For a PR the default checkout is GitHub's synthetic merge commit.
+          # Its first parent is the exact integration base, even if main moves.
+          fetch-depth: 2
+      - name: Reuse successful source evidence for docs-only follow-up
+        if: github.event_name == 'pull_request'
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/check_changes.py --reuse-pr
+      - name: Check affected source or run explicit full suite
+        if: steps.reuse.outputs.reused != 'true'
         run: |
-          python3 - <<'PYJS'
-          import re
-          from pathlib import Path
-          html = Path('plugin/ach_customizer/index.html').read_text(encoding='utf-8')
-          inline = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, flags=re.DOTALL | re.IGNORECASE)
-          assert len(inline) == 1, 'Expected one embedded script'
-          Path('/tmp/ach-customizer-embedded.js').write_text(inline[0], encoding='utf-8')
-          PYJS
-          node --check /tmp/ach-customizer-embedded.js
-      - name: Exercise inventory frontend against malformed and valid payloads
-        run: node --test tests/test_inventory_ui.cjs
-      - name: Check the shell script
-        run: sh -n plugin/ach_customizer/install.sh
-      - name: Lint WordPress companion PHP
-        run: |
-          php --version
-          find wordpress/ach-aapanel-bridge -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
-      - name: Build independent WordPress companion ZIP
-        run: python3 -B scripts/build_wordpress_bridge.py --output "$RUNNER_TEMP/ach-aapanel-bridge.zip"
-      - name: Build local ZIP candidate
-        run: python3 -B scripts/build_plugin.py --output "$RUNNER_TEMP/ach-customizer.zip"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 -B scripts/check_changes.py --base HEAD^1
+          else
+            python3 -B scripts/check_changes.py --full
+          fi

@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from support_clock import PollClock
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys
@@ -24,6 +25,11 @@ import ach_customizer_nginx_security as guard
 
 class NativeSecurityTests(unittest.TestCase):
     def setUp(self):
+        # All worker probes in this fixture are simulated. Preserve polling
+        # iterations and deadline behavior without sleeping in wall time.
+        clock = patch.object(guard, "time", PollClock())
+        clock.start()
+        self.addCleanup(clock.stop)
         fixture = tempfile.TemporaryDirectory(prefix="ach-native-security-")
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)

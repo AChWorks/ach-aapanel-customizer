@@ -68,7 +68,7 @@ class HTTPProofTests(unittest.TestCase):
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.addCleanup(self.http.server_close)
         self.addCleanup(self.http.shutdown)
-        self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": .01}, daemon=True)
         self.thread.start()
 
     def emit_slow_response(self, handler, mode):
