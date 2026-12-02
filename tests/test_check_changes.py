@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from scripts.check_changes import (
-    ROOT, NATIVE, BRIDGE, impact, reusable_run, run_title, _test_targets, previous_merge, source_changes, DOC_PATHS,
+    ROOT, NATIVE, BRIDGE, impact, reusable_run, run_title, _test_targets, previous_merge, merge_parents, source_changes, DOC_PATHS,
     IDENTITY, UI, PACKAGE, INSTALLER, BRIDGE_RUNTIME, BRIDGE_METADATA,
     BRIDGE_PACKAGE, BRIDGE_CATALOG,
 )
@@ -235,3 +235,34 @@ class ContentOnlyTests(unittest.TestCase):
                 git("add", ".")
                 git("commit", "-qm", "mode")
                 self.assertEqual(source_changes(prev), [("M", "example.py")])
+
+    def test_incremental_delta_between_real_merge_commit_trees(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            (root / "one.py").write_text("x = 1\n")
+            (root / "two.py").write_text("y = 1\n")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            (root / "one.py").write_text("x = 2\n")
+            git("commit", "-qam", "first functional change")
+            first = git("rev-parse", "HEAD")
+            merged_first = git("commit-tree", git("rev-parse", "HEAD^{tree}"),
+                               "-p", base, "-p", first, "-m", "first integration")
+            (root / "two.py").write_text("y = 2\n")
+            git("commit", "-qam", "second functional change")
+            second = git("rev-parse", "HEAD")
+            merged_second = git("commit-tree", git("rev-parse", "HEAD^{tree}"),
+                                "-p", base, "-p", second, "-m", "second integration")
+            with patch("scripts.check_changes.ROOT", root):
+                self.assertEqual(merge_parents(merged_first), [base, first])
+                self.assertEqual(merge_parents(merged_second), [base, second])
+                self.assertEqual(source_changes(base, merged_second),
+                                 [("M", "one.py"), ("M", "two.py")])
+                self.assertEqual(source_changes(merged_first, merged_second),
+                                 [("M", "two.py")])
