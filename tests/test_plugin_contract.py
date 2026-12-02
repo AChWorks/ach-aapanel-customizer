@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'plugin' / 'ach_customizer'
 
 
-class PackageContractTests(unittest.TestCase):
+class NativeIdentityTests(unittest.TestCase):
     def test_manifest_matches_native_entrypoint(self):
         info = json.loads((PACKAGE / 'info.json').read_text())
         self.assertEqual(info['name'], 'ach_customizer')
@@ -36,86 +36,44 @@ class PackageContractTests(unittest.TestCase):
         self.assertIn('worker_source_version', main)
         self.assertNotIn("json.load(open", main)
 
+class NativePackagingTests(unittest.TestCase):
     def test_build_is_reproducible_and_contents_are_bounded(self):
+        from scripts.build_plugin import _content_timestamp
+
+        # The shipped source inventory, not a second hand-maintained list
+        # of previous module names, defines the independent package contract.
+        expected = {p.name for p in PACKAGE.glob("*.py") if p.is_file()}
+        expected.update(("info.json", "index.html", "install.sh", "icon.png",
+                         "status_pages/manifest.json", "LICENSE"))
+        expected.update(
+            str(p.relative_to(PACKAGE))
+            for p in (PACKAGE / "status_pages").rglob("*.html")
+        )
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / 'dev.zip'
-            cmd = [sys.executable, str(ROOT / 'scripts' / 'build_plugin.py'), '--output', str(target)]
+            cmd = [sys.executable, str(ROOT / 'scripts' / 'build_plugin.py'),
+                   '--output', str(target)]
             subprocess.run(cmd, check=True, capture_output=True, text=True)
             first = target.read_bytes()
             subprocess.run(cmd, check=True, capture_output=True, text=True)
             self.assertEqual(target.read_bytes(), first)
             with ZipFile(target) as archive:
                 names = archive.namelist()
-                from scripts.build_plugin import FILES
-                self.assertEqual(len(names), len(FILES))
-                self.assertTrue(all(n.startswith('ach_customizer/') and '..' not in n for n in names))
-                self.assertIn('ach_customizer/info.json', names)
-                self.assertIn('ach_customizer/install.sh', names)
-                self.assertIn('ach_customizer/LICENSE', names)
-                self.assertEqual(archive.read('ach_customizer/LICENSE'),
-                                 (ROOT / 'LICENSE').read_bytes())
+                self.assertCountEqual(names, ["ach_customizer/" + x for x in expected])
+                self.assertIsNone(archive.testzip())
+                for info in archive.infolist():
+                    name = info.filename.removeprefix("ach_customizer/")
+                    source = ROOT / name if name == "LICENSE" else PACKAGE / name
+                    payload = archive.read(info)
+                    self.assertEqual(payload, source.read_bytes(), name)
+                    self.assertEqual(info.date_time, _content_timestamp(payload), name)
+                    self.assertEqual(info.external_attr >> 16,
+                                     0o100755 if name == "install.sh" else 0o100644)
                 self.assertIn(b'Mozilla Public License Version 2.0',
                               archive.read('ach_customizer/LICENSE'))
-                self.assertIn('ach_customizer/ach_customizer_cleanup.py', names)
-                self.assertIn('ach_customizer/ach_customizer_state.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_helper.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_bridge.py', names)
-                self.assertIn('ach_customizer/ach_customizer_nginx_security.py', names)
-                self.assertNotIn('ach_customizer/ach_customizer_abusive_scan.py', names)
-                self.assertIn('ach_customizer/ach_customizer_site_changes.py', names)
-                self.assertIn('ach_customizer/ach_customizer_site_reconcile.py', names)
-                self.assertIn('ach_customizer/ach_customizer_activity.py', names)
-                self.assertIn('ach_customizer/ach_customizer_lifecycle.py', names)
-                self.assertIn('ach_customizer/ach_customizer_fpm_apply.py', names)
-                self.assertIn('ach_customizer/ach_customizer_fpm_workflow.py', names)
-                self.assertIn('ach_customizer/ach_customizer_fpm_policy.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_pages.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_inspect.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_probe.py', names)
-                self.assertIn('ach_customizer/ach_customizer_php_runtime.py', names)
-                self.assertIn('ach_customizer/ach_customizer_php_topology.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_extension.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_site_file.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_unbound.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_tls.py', names)
-                self.assertIn('ach_customizer/ach_customizer_wp_settings.py', names)
-                self.assertIn('ach_customizer/ach_customizer_wp_xmlrpc.py', names)
-                self.assertIn('ach_customizer/ach_customizer_wp_urls.py', names)
-                self.assertIn('ach_customizer/ach_customizer_status_stopped.py', names)
-                self.assertNotIn('ach_customizer/ach_customizer_status_manage.py', names)
-                self.assertNotIn('ach_customizer/ach_customizer_status_routing.py', names)
-                self.assertIn('ach_customizer/ach_customizer_hosts.py', names)
-                self.assertIn('ach_customizer/ach_customizer_hosts_manage.py', names)
-                self.assertIn('ach_customizer/ach_customizer_wp_terminal.py', names)
-                self.assertIn('ach_customizer/ach_customizer_wp_watcher.py', names)
-                self.assertIn('ach_customizer/ach_customizer_fpm_auto.py', names)
-                self.assertIn('ach_customizer/ach_customizer_fpm_watcher.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_audit.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_policy.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_manage.py', names)
-                self.assertIn('ach_customizer/ach_customizer_cache_runtime.py', names)
-                self.assertIn('ach_customizer/ach_customizer_origin_http.py', names)
-                self.assertEqual(
-                    {Path(x).name for x in names if x.endswith('.py')},
-                    {p.name for p in PACKAGE.glob('*.py') if p.is_file()},
-                    'Every shipped Python module must exist in the ZIP')
-                self.assertIn('ach_customizer/ach_customizer_vhost_drift.py', names)
-                self.assertIn('ach_customizer/ach_customizer_nginx_observation.py', names)
-                self.assertIn('ach_customizer/status_pages/manifest.json', names)
-                for language in ('en', 'fa'):
-                    for name in ('403', '404', '429', '500', '502', '503', '504',
-                                 '50x', 'new-site', 'stopped', 'unbound'):
-                        self.assertIn(f'ach_customizer/status_pages/{language}/{name}.html', names)
-
-                self.assertIn('ach_customizer/icon.png', names)
                 self.assertTrue(archive.read('ach_customizer/icon.png').startswith(b'\x89PNG'))
-                from scripts.build_plugin import _content_timestamp
-                self.assertNotEqual(_content_timestamp(b'before'),
-                                    _content_timestamp(b'after!'),
+                self.assertNotEqual(_content_timestamp(b'before'), _content_timestamp(b'after!'),
                                     'Equal-length source edits must invalidate a prior Python mtime cache')
-                for info in archive.infolist():
-                    self.assertEqual(info.date_time, _content_timestamp(archive.read(info)),
-                                     'Member mtimes must be deterministic content fingerprints')
 
     def test_native_zip_refuses_missing_license_without_partial_archive(self):
         from unittest.mock import patch
@@ -128,6 +86,7 @@ class PackageContractTests(unittest.TestCase):
                     build_plugin.build(path)
             self.assertFalse(path.exists())
 
+class NativeUIContractTests(unittest.TestCase):
     def test_native_ui_is_english_only_without_translation_dependency(self):
         html = (PACKAGE / 'index.html').read_text(encoding='utf-8')
         self.assertIn('lang="en"', html)
@@ -161,13 +120,9 @@ class PackageContractTests(unittest.TestCase):
         html = (PACKAGE / 'index.html').read_text(encoding='utf-8')
         self.assertNotIn('<h4 data-home-only>Home</h4>', html)
         self.assertIn('aria-label="Common tasks"', html)
-        for control, task in (
-                ('ach-overview-browse-sites', 'Manage a website'),
-                ('ach-home-php', 'Inspect PHP services'),
-                ('ach-home-status', 'Design an error page'),
-                ('ach-home-activity', 'Review recent activity')):
+        for control in ('ach-overview-browse-sites', 'ach-home-php',
+                        'ach-home-status', 'ach-home-activity'):
             self.assertIn('id="' + control + '" type="button" class="ach-task-link"', html)
-            self.assertIn('<strong>' + task + '</strong>', html)
         self.assertIn("root.find('#ach-home-php').on('click'", html)
         self.assertIn("if (title && title.focus) title.focus({preventScroll:true});", html)
         self.assertIn("root.find('[data-destination]').on('click'", html)
@@ -202,8 +157,8 @@ class PackageContractTests(unittest.TestCase):
         self.assertIn('id="ach-guard-block-xmlrpc" /><span class="ach-option-copy">', html)
         self.assertIn('#ach-customizer .ach-view code { white-space:nowrap; }', html)
         self.assertIn('<summary>What changes when I enable this?</summary>', html)
-        self.assertIn('Check protection readiness', html)
-        self.assertIn('Recheck current protection', html)
+        self.assertIn('id="ach-guard-preview"', html)
+        self.assertIn('id="ach-guard-recheck"', html)
         # Each formerly detached flex label/select pair is one wrapping
         # field, across Routing, PHP-FPM, and Activity.
         for control_id in (
@@ -243,6 +198,7 @@ class PackageContractTests(unittest.TestCase):
         self.assertNotIn('orphan-jail', protection)
         self.assertIn('This is <strong>not</strong> Nginx Helper Purge All.', html)
 
+class NativeInstallerTests(unittest.TestCase):
     def test_installer_guards_cleanup_and_does_not_mutate_services(self):
         shell = (PACKAGE / 'install.sh').read_text(encoding='utf-8')
         helper = (PACKAGE / 'ach_customizer_cleanup.py').read_text(encoding='utf-8')

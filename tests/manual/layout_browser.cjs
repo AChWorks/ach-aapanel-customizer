@@ -175,12 +175,13 @@ async function walk(page, width, record) {
   await clickStage(page,'data-task','protection');
   assert.equal(await page.locator('#ach-site-required').isVisible(),true);
   assert.equal(await page.locator('#ach-guard-apply').isVisible(),false);
-  const browse = page.getByRole('button',{name:'Browse websites',exact:true});
+  const browse = page.getByRole('button').and(page.locator('#ach-website-browse'));
   const website = page.locator('#ach-hosts-site-id');
   async function checkWebsiteContext(expected, missing){
     assert.equal(await browse.count(),1,'Exactly one visible Browse websites action');
+    assert.ok((await browse.innerText()).trim(),'Browse websites action has a visible label');
     assert.equal(await page.locator('#ach-website-error-pages').isVisible(),true);
-    assert.equal(await page.locator('#ach-website-error-pages').innerText(),'Error pages');
+    assert.ok((await page.locator('#ach-website-error-pages').innerText()).trim(),'Error pages action has a visible label');
     for(const id of ['ach-website-browse','ach-website-error-pages']){
       const style=await page.locator('#'+id).evaluate(el=>({
         height:el.getBoundingClientRect().height,border:getComputedStyle(el).borderTopWidth,

@@ -1328,7 +1328,7 @@ class WordPressBridgeRuntimeTests(unittest.TestCase):
         self.assertIsNone(info["automatic_purge_enabled"])
 
 
-class WordPressBridgePackagingTests(unittest.TestCase):
+class WordPressBridgeMetadataTests(unittest.TestCase):
     def test_header_slug_version_and_external_update_uri(self):
         entry = ENTRY.read_text(encoding="utf-8")
         self.assertIn("Plugin Name: ACh aaPanel Bridge", entry)
@@ -1347,7 +1347,9 @@ class WordPressBridgePackagingTests(unittest.TestCase):
         version = re.search(r"(?m)^ \* Version: ([0-9]+(?:\.[0-9]+){2})$", entry)
         self.assertIsNotNone(version)
         self.assertTrue(readme.startswith("=== ACh aaPanel Bridge ===\n"))
-        self.assertIn(f"Stable tag: {version.group(1)}", readme)
+        self.assertEqual([value.strip() for value in
+                          re.findall(r"(?m)^Stable tag:[ \t]*([^\r\n]+)$", readme)],
+                         [version.group(1)])
         self.assertRegex(readme, r"(?m)^Tested up to: [0-9]+\.[0-9]+(?:\.[0-9]+)?$")
         self.assertLessEqual(len(readme.splitlines()[5]), 150)
         for section in ("Description", "Installation", "Frequently Asked Questions", "Changelog"):
@@ -1357,10 +1359,12 @@ class WordPressBridgePackagingTests(unittest.TestCase):
         self.assertIn("Purge All", readme)
         self.assertIn("Not connected", readme)
         self.assertIn("Cache Restore", readme)
-        self.assertIn("License: MPL-2.0", readme)
-        self.assertIn("License URI: https://www.mozilla.org/en-US/MPL/2.0/", readme)
+        self.assertEqual(readme.splitlines().count("License: MPL-2.0"), 1)
+        self.assertEqual(readme.splitlines().count(
+            "License URI: https://www.mozilla.org/en-US/MPL/2.0/"), 1)
         self.assertIn(" * License: MPL-2.0", entry)
 
+class WordPressBridgePackagingTests(unittest.TestCase):
     def test_invalid_or_duplicate_readme_tag_rejected_before_packaging(self):
         import re
         from unittest.mock import patch
@@ -1425,6 +1429,41 @@ class WordPressBridgePackagingTests(unittest.TestCase):
                     builder.build(destination)
             self.assertFalse(destination.exists())
 
+    def test_deterministic_standalone_zip(self):
+        from scripts.build_wordpress_bridge import build
+
+        with tempfile.TemporaryDirectory(prefix="ach-bridge-archive-") as work:
+            a, b = Path(work) / "one.zip", Path(work) / "two.zip"
+            first, second = build(a), build(b)
+            self.assertEqual(a.read_bytes(), b.read_bytes())
+            self.assertEqual(first["sha256"], second["sha256"])
+            import re
+            source_version = re.search(r"(?m)^ \* Version: ([0-9.]+)$", ENTRY.read_text())
+            self.assertIsNotNone(source_version)
+            self.assertEqual(first["version"], source_version.group(1))
+            with ZipFile(a) as package:
+                names = package.namelist()
+                self.assertEqual(len(names), 9)
+                self.assertTrue(all(p.startswith("ach-aapanel-bridge/") for p in names))
+                self.assertIn("ach-aapanel-bridge/ach-aapanel-bridge.php", names)
+                self.assertIn("ach-aapanel-bridge/readme.txt", names)
+                self.assertIn("ach-aapanel-bridge/LICENSE", names)
+                for name in ("ach-aapanel-bridge.pot", "ach-aapanel-bridge-fa_IR.po",
+                             "ach-aapanel-bridge-fa_IR.mo"):
+                    member = "languages/" + name
+                    self.assertEqual(package.read("ach-aapanel-bridge/" + member),
+                                     (PLUGIN / member).read_bytes())
+                self.assertEqual(package.read("ach-aapanel-bridge/LICENSE"),
+                                 (ROOT / "LICENSE").read_bytes())
+                self.assertNotIn("ach-aapanel-bridge/README.md", names)
+                self.assertEqual(
+                    package.read("ach-aapanel-bridge/readme.txt"),
+                    (PLUGIN / "readme.txt").read_bytes(),
+                )
+                self.assertFalse(any("/.." in p or "__pycache__" in p for p in names))
+
+
+class WordPressBridgeCatalogTests(unittest.TestCase):
     def test_persian_catalog_matches_all_literal_messages_and_plugin_description(self):
         messages = set()
         for source in PLUGIN.rglob("*.php"):
@@ -1485,39 +1524,6 @@ class WordPressBridgePackagingTests(unittest.TestCase):
             self.assertNotEqual(key, translated)
         self.assertEqual(mo.gettext("ACh aaPanel Bridge"), "ACh aaPanel Bridge")
         self.assertEqual(mo.gettext("unlink_files"), "unlink_files")
-
-    def test_deterministic_standalone_zip(self):
-        from scripts.build_wordpress_bridge import build
-
-        with tempfile.TemporaryDirectory(prefix="ach-bridge-archive-") as work:
-            a, b = Path(work) / "one.zip", Path(work) / "two.zip"
-            first, second = build(a), build(b)
-            self.assertEqual(a.read_bytes(), b.read_bytes())
-            self.assertEqual(first["sha256"], second["sha256"])
-            import re
-            source_version = re.search(r"(?m)^ \* Version: ([0-9.]+)$", ENTRY.read_text())
-            self.assertIsNotNone(source_version)
-            self.assertEqual(first["version"], source_version.group(1))
-            with ZipFile(a) as package:
-                names = package.namelist()
-                self.assertEqual(len(names), 9)
-                self.assertTrue(all(p.startswith("ach-aapanel-bridge/") for p in names))
-                self.assertIn("ach-aapanel-bridge/ach-aapanel-bridge.php", names)
-                self.assertIn("ach-aapanel-bridge/readme.txt", names)
-                self.assertIn("ach-aapanel-bridge/LICENSE", names)
-                for name in ("ach-aapanel-bridge.pot", "ach-aapanel-bridge-fa_IR.po",
-                             "ach-aapanel-bridge-fa_IR.mo"):
-                    member = "languages/" + name
-                    self.assertEqual(package.read("ach-aapanel-bridge/" + member),
-                                     (PLUGIN / member).read_bytes())
-                self.assertEqual(package.read("ach-aapanel-bridge/LICENSE"),
-                                 (ROOT / "LICENSE").read_bytes())
-                self.assertNotIn("ach-aapanel-bridge/README.md", names)
-                self.assertEqual(
-                    package.read("ach-aapanel-bridge/readme.txt"),
-                    (PLUGIN / "readme.txt").read_bytes(),
-                )
-                self.assertFalse(any("/.." in p or "__pycache__" in p for p in names))
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 # Native UI redesign — accepted task-first experience contract
 
-Status: Owner-approved task-first interface and visual refinement, implemented in PRs #129–#136, with wrapped-approval and Status Pages guidance refinements in PR #139 (Native 0.1.111, 2026-11-24). Exact delivery and residual acceptance evidence belong to Issues #128 and #21. Scope: `AChWorks/ach-aapanel-customizer`. Source of approval and complete audit: [Issue #128](https://github.com/AChWorks/ach-aapanel-customizer/issues/128#issuecomment-7090292152). This document owns the intended UI/navigation and testing contract, not backend authorization, actual installed capabilities, or release status.
+Status: Owner-approved task-first interface and visual refinement. Exact delivery and residual acceptance evidence belong to Issues #128 and #21. Scope: `AChWorks/ach-aapanel-customizer`. Source of approval and complete audit: [Issue #128](https://github.com/AChWorks/ach-aapanel-customizer/issues/128#issuecomment-7090292152). This document owns the intended UI/navigation and testing contract, not backend authorization, actual installed capabilities, or release status.
 
 ## Outcome and compatibility
 
 An aaPanel administrator must be able to find a task without knowing an implementation module, identify the exact website/service/server/future-site scope, distinguish read-only inspection from write, see the supported next action, understand failure and recovery, and complete routine work without consulting developer documentation. Skilled operators retain direct access to evidence and Recovery IDs.
 
-No previous Customizer release has a Production installation. **Prior Customizer UI tab structure, old internal version schemas, and historical fallback adapters are not compatibility targets.** Do not keep obsolete control flows solely to preserve their old appearance. Existing real aaPanel, Nginx, PHP, WordPress, WordPress Bridge and data/permission contracts are separate external/live obligations. The single retained QA VM, its native websites, source files, existing owned recovery records and peer services must not be destroyed by development. Current-candidate repair/Restore remains trustworthy. No invented migration or alternate state store.
+**Before explicit final Owner acceptance, prior UI structure, old internal schemas and retired fallback adapters are not compatibility targets.** See the canonical compatibility boundary in PROJECT-SPEC section 8. Do not keep obsolete control flows solely to preserve their old appearance. Existing real aaPanel, Nginx, PHP, WordPress, WordPress Bridge and data/permission contracts are separate external/live obligations. The single retained QA VM, its native websites, source files, existing owned recovery records and peer services must not be destroyed by development. Current-candidate repair/Restore remains trustworthy. No invented migration or alternate state store.
 
 Retain one native aaPanel plugin, its authentication, primary-admin restrictions and CSRF rules. Avoid a standalone SPA, independent login/service or mandatory build chain. Split UI modules only when the resulting reuse and testability justify it. **Do not implement all new views as one long form under renamed tabs.**
 
@@ -302,23 +302,12 @@ tracked separately in #144 and #21.
 
 ## Current source implementation and acceptance boundary
 
-S1–S5 are merged into `main` through PRs #129–#133, with Owner refinements
-through #136. Native 0.1.101 established the task-first redesign; 0.1.103
-refined layout; 0.1.105 integrated the R135 remediation; 0.1.106 refines
-the help surface and separates initiating-action progress. The historical
-0.1.100 package uses the seven-tab interface. The 0.1.106 source was
-independently approved, verified on retained QA, and accepted by the Owner.
-PR #139 preserves the task-first navigation, corrects wrapped approval spacing
-and makes already-current HTTP 404 and source-only 502/50x observations
-explicit without granting a write or Recovery. Native 0.1.111 was independently
-approved and installed on the retained QA guest; exact evidence remains in
-[PR #139](https://github.com/AChWorks/ach-aapanel-customizer/pull/139)
-and [Issue #21](https://github.com/AChWorks/ach-aapanel-customizer/issues/21).
-This does not certify every Production writer or unassisted novice task.
-A source ZIP is not a published Release asset. Current release availability
-belongs to GitHub Releases; exact installed QA and human acceptance belong
-to Issues #21 and #128. The browser projection adds only one selected workflow at a time;
-privileged actions continue through the original native backend.
+The task-first navigation, shared visual primitives, anchored disabled
+help and separate initiating-action progress are implemented. The browser
+projection adds only one selected workflow at a time; privileged actions
+continue through the original native backend. [Issue #128](https://github.com/AChWorks/ach-aapanel-customizer/issues/128)
+and [Issue #21](https://github.com/AChWorks/ach-aapanel-customizer/issues/21)
+own exact acceptance evidence; GitHub Releases owns package availability.
 
 - **Selected website:** Protection remains site-owned; WordPress exposes four
   independent setting choices; Routing exposes VHost, local Hosts, and drift;
@@ -348,19 +337,22 @@ privileged actions continue through the original native backend.
 real Chromium with mocked native reads, and automation can demonstrate specific
 behaviors, but not primary-admin native sessions, live backend authorization,
 active Nginx effects, human novice completion or the health of the retained
-13-site QA fixture. S5 is a separate required acceptance boundary. Record exact
-HEAD/CI/QA evidence in the PR and Issue #128, not as a mirrored status log here.
+13-site QA fixture. Record exact affected-candidate evidence in its PR
+and owning Issue, not as a mirrored release log here.
 
-## Validation and delivery slices
+## Validation of affected interface behavior
 
-- **S0** (design baseline): this agreed contract, Issue mapping, source/API review and operator journey benchmark; **accepted in principle**. Improve when real usability evidence changes an assumption.
-- **S1** (foundation): backend dynamic system hostname protection (including direct mutator); truthful Baseline saved/unchanged messaging; shared navigation/site context/Home task flow and reusable state/visual primitives. Use a coherent worktree/PR.
-- **S2** (website tasks): Protection, Routing/Hosts/VHost, four WordPress task views and advanced witness/recovery.
-- **S3** (Cache/Server tasks): independent Cache/WordPress Connect and exact Clear, PHP shared service vs Monitor, local hostname tasks, default HTTP/TLS routing.
-- **S4** (Error Pages/Activity): all 11 template types, supported real delivery/ownership and module-derived Activity/Recovery.
-- **S5** (integrated acceptance): ensure no original capability orphaned, native import, 13 retained QA peer sites, current-source/worker checks, scoped real Apply/Restore only with reversible task-owned fixtures, keyboard/accessible feedback/viewport/zoom/RTL and representative novice task completion. Automated tests must bind to actual source/HEAD; source tests never imply live aaPanel verification. Independent review before integration.
+Use focused source/UI checks for changed contracts. Exercise the affected
+actual Chromium task routes for layout, keyboard/focus, feedback,
+viewport/zoom and RTL changes. When a changed native integration or
+writer makes it necessary, verify actual import/worker identity, scoped
+reversible Apply/Restore and preservation of peer sites on the retained
+QA VM. Unassisted novice task completion needs actual human evidence.
+Unchanged behavior does not require a new pass over every historical
+delivery slice.
 
-All implementation is scoped to the repository and QA permission. **GitHub Merge, public Release and Production require separate explicit Owner authorization after the review gates.** No new VM, snapshot or Production deployment.
+GitHub Merge, public Release and Production require separate explicit
+Owner authorization after the review gates. No new QA VM or snapshot.
 
 ## Measured success targets, not current claims
 

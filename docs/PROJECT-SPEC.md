@@ -328,7 +328,7 @@ pre-PHP anti-scan rules, and verify HTTP/2/HTTP/3-aware site-local temporary IP 
 and authorized WordPress HTTPS URL, debugging, Cron and XML-RPC corrections
 are also required operational outcomes, not simply a list of diagnostics.
 
-Keep native plugin installation observation-only. **Unpublished 0.1.60**
+Keep native plugin installation observation-only. The current native observer
 implements an opt-in, source-pinned **observation-only witness** of actual
 failed, single-site WP Toolkit installs: it captures a previously alias-free
 Hosts baseline during native setup, verifies the terminal failure and exact
@@ -389,7 +389,7 @@ observation policy, actual watcher readiness and typed last worker result
 in UI and Activity.
 The Hosts witness alone does **not** authorize generic alias cleanup,
 batch WP install mutation, or shared PHP-FPM auto-enforcement. The separate
-0.1.62 FPM worker is opt-in and has its own narrower native-writer boundary.
+FPM worker is opt-in and has its own narrower native-writer boundary.
 An aaPanel source update, active native
 operation, missed start or concurrent editor must produce actionable refusal
 evidence; sources are not patched in place.
@@ -634,13 +634,15 @@ Acceptance requires practical test evidence, not just source files or a mock UI.
 - preservation of unrelated host configuration and functioning websites across all lifecycle tests;
 - clear diagnostic evidence and low bounded monitoring overhead.
 
-### Development sequence (durable guidance, not live work status)
+### Development and validation
 
-**Evidence first:** verify current native aaPanel plugin import/UI, lifecycle callbacks, generated-vhost extension mechanisms, website discovery APIs, update behavior, and supported test environment. Resolve compatibility and permission boundaries before accepting adapter implementation promises.
-
-**First vertical slice:** implement the smallest native UI + discovery + drift preview + one verified reversible customization; validate site creation and panel regeneration.
-
-**Broaden carefully:** add the other accepted initial adapter and robust lifecycle/testing. Additional WordPress, database, cron, security, or service modules are later work and require real needs.
+The native foundation and initial customization adapters are delivered.
+Develop further capabilities only for an accepted real need. Inspect
+actual native APIs, ownership and runtime compatibility; validate the
+affected contracts, including recovery and preservation of peers when
+a real write is involved. The [development workflow](../README.md#development-and-verification)
+defines change-aware source checks; unchanged modules and documentation
+do not require replaying prior native QA.
 
 Publication of any Release, Stable or pre-release, does not authorize installation on Production, general production auto-enforcement or unverified platform compatibility. Release and rollout approvals are separate.
 

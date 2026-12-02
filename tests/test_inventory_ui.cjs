@@ -15,6 +15,8 @@ const html = fs.readFileSync(
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length, 1, 'Test must execute the single deployed inline script');
 const script = scripts[0][1];
+// Compile the shipped source once; each test still gets a fresh VM context.
+const compiledScript = new vm.Script(script);
 const shippedPackageVersion = JSON.parse(fs.readFileSync(
   path.join(__dirname, '../plugin/ach_customizer/info.json'), 'utf8'
 )).versions;
@@ -390,7 +392,7 @@ function loadUi() {
     return request;
   };
 
-  vm.runInNewContext(script, { $, encodeURIComponent, TextEncoder,
+  compiledScript.runInNewContext({ $, encodeURIComponent, TextEncoder,
     window:browserWindow }, { timeout: 1000 });
 
   function trigger(node, event, details = {}) {
@@ -3309,8 +3311,9 @@ test('Slow native Cache response retains server recovery evidence; network loss 
 
 test('Cache Restore consent distinguishes conditional reload from no-op recovery', () => {
   assert.match(html,/I reviewed the saved recovery identity and approve restoring this site's Cache state\. Nginx may reload; verified unactivated recovery does not\./);
-  assert.match(html,/id="ach-cache-activation-restore"[^>]*>Restore saved Cache \/ recovery<\/button>/);
-  assert.doesNotMatch(html,/Restore saved Cache \(reload Nginx\)/);
+  // The consent disclosure owns the conditional reload warning. The
+  // control is identified structurally, not by mutable editorial copy.
+  assert.match(html,/<button\b[^>]*\bid="ach-cache-activation-restore"[^>]*>\s*[^<\s][^<]*<\/button>/);
 });
 
 test('Prepublication Cache journal is recoverable from UI without false activation proof', () => {
@@ -9256,7 +9259,7 @@ test('Navigation splits real site, routing and cache controls without duplicatin
   assert.match(cache,/id="ach-cache-activation-restore"/);
   assert.match(cache,/Clear this website's Cache files/);
   assert.match(cache,/verified site-owned physical directory may contain earlier Cache generations and aliases/);
-  assert.match(cache,/Clear all selected-site Cache files/);
+  assert.match(cache,/id="ach-cache-clear-files"/);
   assert.match(cache,/neither changes Nginx Helper settings or enables Purge All/);
   assert.match(cache,/public GET\/HEAD URL objects/);
   for (const name of ['hosts','vhost','nginx-candidate','cache','php-runtime']) {

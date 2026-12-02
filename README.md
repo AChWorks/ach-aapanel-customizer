@@ -11,7 +11,7 @@ A native aaPanel plugin for **inspect → preview → explicit apply → recheck
 3. Choose **Manage a website** or **Websites → Summary & changes**, select the exact native website, and start with a read-only inspection of its task. Use explicit **Apply**, **Recheck** and **Restore** only for the chosen operation.
 4. **Optional:** install the separately versioned `ach-aapanel-bridge-vX.Y.Z.zip` through **WordPress → Plugins → Add New → Upload Plugin** only for supported WordPress Cache integration. The Bridge is not embedded in or required by the native ZIP.
 
-The WordPress Bridge 0.1.11 includes Persian (`fa_IR`) and uses
+The WordPress Bridge includes Persian (`fa_IR`) and uses
 WordPress's current administration locale, with English fallback. Its
 product name and technical identifiers remain unchanged; the native
 aaPanel interface is independent. Obtain the actual published Bridge
@@ -25,11 +25,8 @@ A successful import does **not** prove that aaPanel's resident Python helpers we
 
 ## What you can do
 
-The task-first destinations below describe the redesigned interface
-introduced in Native 0.1.101 and subsequently refined, including the shared
-wrapped-approval spacing correction in PR #139. The authoritative
-published package and its actual availability are recorded in GitHub
-Releases, not implied by this source guide.
+The task-first destinations below describe the native interface.
+Published package availability is recorded in GitHub Releases.
 
 | Start here | Tasks and boundaries |
 | --- | --- |
@@ -61,8 +58,7 @@ The optional [ACh aaPanel Bridge](wordpress/ach-aapanel-bridge/README.md) is a s
 ## Task-first interface redesign
 
 The [accepted screen and task contract](docs/UX-REDESIGN.md) defines the
-five-destination native shell and task-stage navigation. S1–S5 were merged
-through PRs #129–#133 and refined through #136. The UI groups the original
+five-destination native shell and task-stage navigation. The UI groups the original
 module-owned controls without another privileged writer, permission route or
 recovery store. Task navigation alone never authorizes a write. Direct task
 shortcuts open their named stage without silently selecting a website or
@@ -104,13 +100,40 @@ python3 -B scripts/build_plugin.py --output /tmp/ach-customizer.zip
 python3 -B scripts/build_wordpress_bridge.py --output /tmp/ach-aapanel-bridge.zip
 ```
 
-The checked-in [CI workflow](.github/workflows/ci.yml) compiles Python, runs source/unit/API/UI tests, validates the embedded JavaScript, lints companion PHP and builds both ZIPs. Locally:
+The [CI workflow](.github/workflows/ci.yml) selects checks from the exact
+PR integration diff. Unshipped documentation-only PRs (README.md,
+AGENTS.md, docs/, the unshipped Bridge README.md and .gitignore) do not
+start CI. Proven ordinary Python/PHP comments and literal non-submit
+button labels and plain static headings need no functional checks; changed code, markup, attributes,
+scripts, metadata and ambiguous changes retain the appropriate checks.
+GitHub must start a lightweight job to classify content inside a source
+file. Bridge readme.txt gets only its metadata check; catalog changes
+get catalog consistency and, for the compiled catalog, locale-display
+verification. Package builds are not repeated for ordinary copy/catalog
+edits. Discovery-only achworks.yaml is not a product input; reconcile its
+external schema/identity when relevant.
+
+For a follow-up PR commit, the selector reuses a prior successful run only
+when the same PR, head, integration base and actual previous merge commit
+are verified. It then selects checks from the delta between the two tested
+integration trees; missing evidence falls back to the current PR impact.
+
+From a committed candidate, preview or execute the same selection. Use the
+exact integration-base SHA instead of main if the local branch is stale;
+uncommitted edits are not included:
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_*.py'
-node --test tests/test_inventory_ui.cjs
-sh -n plugin/ach_customizer/install.sh
+python3 -B scripts/check_changes.py --base main --list
+python3 -B scripts/check_changes.py --base main
 ```
+
+Use `python3 -B scripts/check_changes.py --full` (or manual Actions dispatch)
+when the affected scope is unknown, the validation mechanism changes, or
+broader integration/release evidence is warranted. Merging the checked PR
+does not repeat the suite on main. Direct source changes outside that path
+require relevant evidence. Existing Python/Node/PHP tools are used only
+where relevant; no dependency install is needed. Full release builds and
+native acceptance remain separate from source CI.
 
 The isolated real-DOM task/geometry and Status 50x checks use Playwright,
 Chromium and the pinned aaPanel jQuery 2.2.4 test fixture documented in
