@@ -328,7 +328,7 @@ pre-PHP anti-scan rules, and verify HTTP/2/HTTP/3-aware site-local temporary IP 
 and authorized WordPress HTTPS URL, debugging, Cron and XML-RPC corrections
 are also required operational outcomes, not simply a list of diagnostics.
 
-Keep native plugin installation observation-only. **Unpublished 0.1.60**
+Keep native plugin installation observation-only. The current native observer
 implements an opt-in, source-pinned **observation-only witness** of actual
 failed, single-site WP Toolkit installs: it captures a previously alias-free
 Hosts baseline during native setup, verifies the terminal failure and exact
@@ -389,7 +389,7 @@ observation policy, actual watcher readiness and typed last worker result
 in UI and Activity.
 The Hosts witness alone does **not** authorize generic alias cleanup,
 batch WP install mutation, or shared PHP-FPM auto-enforcement. The separate
-0.1.62 FPM worker is opt-in and has its own narrower native-writer boundary.
+FPM worker is opt-in and has its own narrower native-writer boundary.
 An aaPanel source update, active native
 operation, missed start or concurrent editor must produce actionable refusal
 evidence; sources are not patched in place.

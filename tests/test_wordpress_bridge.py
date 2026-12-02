@@ -1347,7 +1347,9 @@ class WordPressBridgeMetadataTests(unittest.TestCase):
         version = re.search(r"(?m)^ \* Version: ([0-9]+(?:\.[0-9]+){2})$", entry)
         self.assertIsNotNone(version)
         self.assertTrue(readme.startswith("=== ACh aaPanel Bridge ===\n"))
-        self.assertIn(f"Stable tag: {version.group(1)}", readme)
+        self.assertEqual([value.strip() for value in
+                          re.findall(r"(?m)^Stable tag:[ \t]*([^\r\n]+)$", readme)],
+                         [version.group(1)])
         self.assertRegex(readme, r"(?m)^Tested up to: [0-9]+\.[0-9]+(?:\.[0-9]+)?$")
         self.assertLessEqual(len(readme.splitlines()[5]), 150)
         for section in ("Description", "Installation", "Frequently Asked Questions", "Changelog"):
@@ -1357,8 +1359,9 @@ class WordPressBridgeMetadataTests(unittest.TestCase):
         self.assertIn("Purge All", readme)
         self.assertIn("Not connected", readme)
         self.assertIn("Cache Restore", readme)
-        self.assertIn("License: MPL-2.0", readme)
-        self.assertIn("License URI: https://www.mozilla.org/en-US/MPL/2.0/", readme)
+        self.assertEqual(readme.splitlines().count("License: MPL-2.0"), 1)
+        self.assertEqual(readme.splitlines().count(
+            "License URI: https://www.mozilla.org/en-US/MPL/2.0/"), 1)
         self.assertIn(" * License: MPL-2.0", entry)
 
 class WordPressBridgePackagingTests(unittest.TestCase):

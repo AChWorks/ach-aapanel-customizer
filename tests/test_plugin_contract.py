@@ -157,8 +157,8 @@ class NativeUIContractTests(unittest.TestCase):
         self.assertIn('id="ach-guard-block-xmlrpc" /><span class="ach-option-copy">', html)
         self.assertIn('#ach-customizer .ach-view code { white-space:nowrap; }', html)
         self.assertIn('<summary>What changes when I enable this?</summary>', html)
-        self.assertIn('Check protection readiness', html)
-        self.assertIn('Recheck current protection', html)
+        self.assertIn('id="ach-guard-preview"', html)
+        self.assertIn('id="ach-guard-recheck"', html)
         # Each formerly detached flex label/select pair is one wrapping
         # field, across Routing, PHP-FPM, and Activity.
         for control_id in (

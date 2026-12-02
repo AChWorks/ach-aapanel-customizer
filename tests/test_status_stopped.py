@@ -8,6 +8,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
+from support_clock import PollClock
 
 PLUGIN = Path(__file__).resolve().parents[1] / "plugin" / "ach_customizer"
 sys.path.insert(0, str(PLUGIN))
@@ -20,6 +21,11 @@ sha = lambda b: hashlib.sha256(b).hexdigest()
 
 class Fixture(unittest.TestCase):
     def setUp(self):
+        # Worker-generation probes in this fixture are simulated; retain
+        # every observation and deadline without wall-clock polling.
+        clock = patch.object(subject, "time", PollClock())
+        clock.start()
+        self.addCleanup(clock.stop)
         self.tmp = tempfile.TemporaryDirectory(prefix="ach-stopped-503-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)

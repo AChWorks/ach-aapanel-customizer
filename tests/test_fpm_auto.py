@@ -968,6 +968,12 @@ class AutoNativeFpmTests(unittest.TestCase):
     def test_post_policy_off_lock_busy_worker_preserves_timer_and_uninstall(self):
         """Real independent-process flock must not strand a disabled profile."""
         import ach_customizer_fpm_watcher as watcher
+        import ach_customizer_state as state
+        # Keep the actual flock and contention path; the production latency
+        # boundary is exercised separately by the long-reload test.
+        wait = patch.object(state, "LOCK_TIMEOUT_SECONDS", 0.08)
+        wait.start()
+        self.addCleanup(wait.stop)
         import contextlib
         import io
         self._enable()

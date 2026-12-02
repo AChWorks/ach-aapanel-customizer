@@ -180,7 +180,7 @@ an **observed aaPanel integration**, not a cross-version vendor guarantee.
 - Plugin-owned scripts may be replaced/removed by aaPanel import/uninstall;
   saved operator settings and recovery evidence are outside this replaceable
   directory. Never erase journals merely to make an import succeed.
-- Reopen **Overview → Refresh state** after upgrades. The UI compares
+- Reopen **Home → Refresh observations** after upgrades. The UI compares
   packaged metadata with the resident Python **entrypoint** version. Even
   a match does **not** prove all imported helpers were refreshed. One
   genuine QA upgrade retained an older imported helper until a **separately
@@ -197,17 +197,14 @@ rollback requirements use the [upgrade/recovery runbook](aapanel-upgrade-recover
 
 ## Native interface contract
 
-The Customizer opens **inside** aaPanel. Task-first Native source/package
-identity 0.1.101+ exposes Home, Websites, Server, Error pages, and
-Activity & recovery. Website and
-server tasks have contextual stages; the shared selected-site context is not
-replaced with a raw-ID field. The earlier official Native v0.1.100 ZIP
-has Overview, Website list, Routing & Nginx, FastCGI Cache, PHP-FPM,
-Status Pages, and Activity & Logs. Use the instructions matching the actual
-installed package; the [redesign contract](UX-REDESIGN.md) maps source tasks. Readiness, errors and recovery steps
+The Customizer opens **inside** aaPanel. The current task-first interface
+exposes Home, Websites, Server, Error pages, and Activity & recovery.
+Website and server tasks have contextual stages; the shared selected-site
+context is not replaced with a raw-ID field. The [redesign contract](UX-REDESIGN.md)
+maps the current source tasks. Readiness, errors and recovery steps
 belong **beside their action**, with the technical report available on demand.
 
-Current [independently reviewed UI contract](https://github.com/AChWorks/ach-aapanel-customizer/issues/80):
+The [independently reviewed UI contract](https://github.com/AChWorks/ach-aapanel-customizer/issues/80):
 use scoped `#ach-customizer` styles, task-based sidebar, independently
 scrollable content, actual buttons, semantic notes and availability states,
 visible keyboard focus and preserved unsaved form state. Render validated
@@ -384,21 +381,16 @@ check triggered an unnecessary `approval_required`, unrelated to the plugin.
 
 ### Boundaries, recovery and handoff
 
-These specific login/Local Hosts/CSRF checks are **complete**, not a new P0
-blocker. Earlier Issue #21 comments describing `credential_guest_identity_mismatch`,
-`credential_login_not_confirmed`, or missing real Browser acceptance are
-**historical** and have been superseded for this installed 0.1.69 QA guest.
-`dom_too_large` from a broad Browser snapshot is not an auth failure; use
-scoped selectors. A failed login attempt can lock further inspection of
-that session; explicitly close it instead of retrying uncertain writes.
-
-The same QA login does **not** prove every Status Pages/Nginx Guard/PHP-FPM
-Apply/Restore, all imported helpers, other aaPanel versions, public Release
-or Production deployment. Keep Issue #21 open for its *remaining specific*
-acceptance matrix and Issue #10 open for the unknown-host HTTPS/443
-TLS/SNI decision. The protected guest retains native source/backup and
-Browser/CSRF test evidence under `/root/achqa/`; do not purge recovery files
-for convenience. The tested disposable sessions were all explicitly closed.
+The login, Local Hosts and CSRF evidence above is version-scoped and
+does not prove every native operation. Use the current retained QA identity
+from Issue #21; old guest-identity and login failures are historical unless
+reproduced. A broad Browser snapshot returning dom_too_large is not an
+authentication failure; use scoped selectors. Close failed/ambiguous
+sessions rather than retrying uncertain writes. Keep existing protected
+native backups, recovery records and evidence; do not purge them for
+convenience. #2 and #10 own remaining compatibility work; #21 owns actual
+installed acceptance. No Release or Production authorization follows from
+a successful login.
 
 ## Native aaPanel request authorization and parameter namespace
 
@@ -809,41 +801,14 @@ now rechecks verified native install progress in a bounded 20-second window
 initial witness. The existing timer remains the longer-install fallback.
 There is no new daemon, native source patch, or unattended Hosts edit.
 
-**Verified native-writer source variants (2026-11-21 candidate):** A fresh
-official aaPanel 8.0.7 installation on Debian 13 provides different
-`class_v2/one_key_wp_v2.py` and `class_v2/panel_site_v2.py` hashes than the
-earlier tested 8.0.7 guest. A whole-module AST comparison found unchanged
-WordPress creation, deployment, first-time PHP optimization and native
-`setFpmConfig` paths. The actual differences affect four WordPress
-cache/update helpers (including an optional installation-time FastCGI cache
-path) and five site backup helpers. The separate `class/config.py` PHP-FPM
-setter SHA is unchanged. The source guard accepts either **complete,
-byte-exact reviewed pair**, not mismatched or unknown source combinations,
-and still requires native 8.0.7. The paired-source acceptance was subsequently verified in a **fresh native
-2026-11-21 QA guest** using the installed 0.1.69 ZIP, a real native WordPress
-7.1.5 failure *after* the first PHP-FPM optimizer, and ordinary systemd
-path/timer auto-repair. The vendor set `pm.max_spare_servers=30`, then the
-resident worker returned it to saved `20` and `pm.max_requests=300`.
-Recovery `52d57d972a92471592bf2126f6d1c8c4` passed exact journal/snapshot
-SHA checks, and the neighboring PHP site remained healthy. A second genuine
-WordPress installation completed all stages, returned HTTP 200, and caused
-no extra repair. Emergency Disable and owned-unit uninstall preserved the
-repaired PHP pool and recovery evidence. The root causes of earlier failed
-test setup (PHP `www` traverse ACL and private test-runner `UMask`) were
-corrected only in the QA guest, using the native panel's established behavior.
-
-This is **R2 native event + subsequent success acceptance**, not R3
-fault-injection/crash recovery or universal source compatibility. Inspect
-`docs/evidence/aaPanel-8.0.7-2026-11-21-fpm-auto-native-r2r3.json`
-and [Issue #21](https://github.com/AChWorks/ach-aapanel-customizer/issues/21)
-for exact identities, checksums, reproduction and remaining gates.
-
-**Historical native QA provenance:** The first PHP-FPM watcher/optimizer
-experiments ran on older, subsequently removed test guests. Their scoped
-success/failure, worker ownership and recovery proofs remain in
-[the original recorded QA](evidence/aaPanel-8.0.7-2026-11-19-fpm-auto-v062-native-systemd-qa.json)
-and [Issue #21](https://github.com/AChWorks/ach-aapanel-customizer/issues/21).
-They do not require new VMs and do not certify untested writer shapes.
+The source-pinned native writer accepts the reviewed complete source
+pairs, not mismatched or unknown combinations. The verified native event,
+failed-install recovery, subsequent successful install and watcher lifecycle
+are recorded in [the native R2/R3 evidence](evidence/aaPanel-8.0.7-2026-11-21-fpm-auto-native-r2r3.json)
+and [earlier systemd evidence](evidence/aaPanel-8.0.7-2026-11-19-fpm-auto-v062-native-systemd-qa.json).
+These version- and guest-bound records do not require recreating prior
+QA environments or certify untested native writer shapes. Use #21 for the
+actual retained QA and applicable acceptance.
 
 This addresses automatic correction, not additional detection-only reporting.
 In native PHP-FPM, save the desired PHP 8.1 or PHP 8.5 shared `[www]` settings,

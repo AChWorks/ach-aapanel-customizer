@@ -100,38 +100,40 @@ python3 -B scripts/build_plugin.py --output /tmp/ach-customizer.zip
 python3 -B scripts/build_wordpress_bridge.py --output /tmp/ach-aapanel-bridge.zip
 ```
 
-The [CI workflow](.github/workflows/ci.yml) selects checks from the actual
-PR integration diff. Documentation-only PRs (README.md, AGENTS.md,
-docs/, the unshipped Bridge README.md and .gitignore) do not start CI.
-A documentation-only follow-up to a code PR reuses a successful check
-only when the previous head and integration base are verified and the
-source is unchanged; otherwise the affected checks run. The packaged
-WordPress readme.txt is metadata, not an unshipped document.
+The [CI workflow](.github/workflows/ci.yml) selects checks from the exact
+PR integration diff. Unshipped documentation-only PRs (README.md,
+AGENTS.md, docs/, the unshipped Bridge README.md and .gitignore) do not
+start CI. Proven ordinary Python/PHP comments and literal non-submit
+button labels and plain static headings need no functional checks; changed code, markup, attributes,
+scripts, metadata and ambiguous changes retain the appropriate checks.
+GitHub must start a lightweight job to classify content inside a source
+file. Bridge readme.txt gets only its metadata check; catalog changes
+get catalog consistency and, for the compiled catalog, locale-display
+verification. Package builds are not repeated for ordinary copy/catalog
+edits. Discovery-only achworks.yaml is not a product input; reconcile its
+external schema/identity when relevant.
+
+For a follow-up PR commit, the selector reuses a prior successful run only
+when the same PR, head, integration base and actual previous merge commit
+are verified. It then selects checks from the delta between the two tested
+integration trees; missing evidence falls back to the current PR impact.
 
 From a committed candidate, preview or execute the same selection. Use the
-exact integration-base SHA instead of `main` if the local branch is stale;
-uncommitted edits are not included in the candidate diff:
+exact integration-base SHA instead of main if the local branch is stale;
+uncommitted edits are not included:
 
 ```bash
 python3 -B scripts/check_changes.py --base main --list
 python3 -B scripts/check_changes.py --base main
 ```
 
-Use an explicit full check when changing the selector/CI mechanism,
-when the affected scope is unknown, or when broader integration/release
-evidence is warranted:
-
-```bash
-python3 -B scripts/check_changes.py --full
-```
-
-The normal PR checks exercise GitHub's synthetic merge candidate. Merging
-that checked candidate does not automatically repeat the suite on main;
-a direct source change outside that path needs its own relevant evidence.
-Manual Actions dispatch runs the full suite. Python, Node and PHP are
-used only where relevant; native and Bridge packaging checks are separate.
-No separate ZIP build, PHP lint or JavaScript parse is repeated when the
-selected tests already prove it.
+Use `python3 -B scripts/check_changes.py --full` (or manual Actions dispatch)
+when the affected scope is unknown, the validation mechanism changes, or
+broader integration/release evidence is warranted. Merging the checked PR
+does not repeat the suite on main. Direct source changes outside that path
+require relevant evidence. Existing Python/Node/PHP tools are used only
+where relevant; no dependency install is needed. Full release builds and
+native acceptance remain separate from source CI.
 
 The isolated real-DOM task/geometry and Status 50x checks use Playwright,
 Chromium and the pinned aaPanel jQuery 2.2.4 test fixture documented in

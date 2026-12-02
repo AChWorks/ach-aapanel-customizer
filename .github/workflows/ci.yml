@@ -1,5 +1,5 @@
 name: Source checks
-run-name: ${{ github.event_name == 'pull_request' && format('Source checks PR {0} base {1}', github.event.pull_request.number, github.event.pull_request.base.sha) || 'Full source checks' }}
+run-name: ${{ github.event_name == 'pull_request' && format('Source checks PR {0} base {1} merge {2}', github.event.pull_request.number, github.event.pull_request.base.sha, github.sha) || 'Full source checks' }}
 on:
   pull_request:
     paths-ignore:
@@ -27,17 +27,12 @@ jobs:
           # For a PR the default checkout is GitHub's synthetic merge commit.
           # Its first parent is the exact integration base, even if main moves.
           fetch-depth: 2
-      - name: Reuse successful source evidence for docs-only follow-up
-        if: github.event_name == 'pull_request'
-        id: reuse
+      - name: Check affected source or run explicit full suite
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B scripts/check_changes.py --reuse-pr
-      - name: Check affected source or run explicit full suite
-        if: steps.reuse.outputs.reused != 'true'
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            python3 -B scripts/check_changes.py --base HEAD^1
+            python3 -B scripts/check_changes.py --pr
           else
             python3 -B scripts/check_changes.py --full
           fi

@@ -14,6 +14,11 @@ import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+if __package__:
+    from .nonfunctional import python_comment_only, presentation_copy_only, php_comment_only
+else:
+    from nonfunctional import python_comment_only, presentation_copy_only, php_comment_only
+
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = "plugin/ach_customizer/"
 BRIDGE = "wordpress/ach-aapanel-bridge/"
@@ -70,54 +75,68 @@ def impact(root, changes, *, full=False):
     changes = [(s, p) for s, p in changes if not documentation(p)]
     if not changes:
         return plan
+    plan.syntax = {path for _, path in changes if (root / path).is_file()
+                   and Path(path).suffix in {".py", ".php", ".sh", ".cjs"}}
+    if any(path in {".github/workflows/ci.yml", "scripts/check_changes.py",
+                    "scripts/nonfunctional.py"} for _, path in changes):
+        plan.broaden("validation mechanism changed")
+        return plan
 
     native_files = {p.stem: p for p in (root / NATIVE).glob("*.py")}
     qa_files = {p.stem: p for p in (root / "scripts").glob("qa_*.py")}
     test_files = {p.stem: p for p in (root / "tests").glob("*.py")}
-    files = native_files | qa_files | test_files
-    # Tests sometimes load modules by file path or mock target string. Scan
-    # identifiers as well as imports so these dependencies aren't lost.
-    graph = {name: _words(path) & files.keys() - {name}
-             for name, path in files.items()}
-    # The native entrypoint is a hub importing every operation. Its own
-    # changes affect all endpoint tests; an operation change must not, via
-    # this hub alone, select every unrelated endpoint. Endpoint test modules
-    # identify their feature through their imports, mock targets and fixtures.
-    # Shared/unknown contracts receive broad evidence below.
-    graph.pop(MAIN, None)
-    # These two mixed contract files have independently selected classes.
-    graph.pop("test_plugin_contract", None)
-    graph.pop("test_wordpress_bridge", None)
-    # Selector tests inspect the planner, not the production feature graph.
-    graph.pop("test_check_changes", None)
-    # Native endpoint calls may reach shared helpers without naming them in
-    # the test module. These edges were observed by tracing the complete
-    # native suite; keep them here rather than treating the main hub as
-    # a dependency of every test for every leaf change.
-    implicit = {
-        "ach_customizer_activity": (
-            "test_cache_policy", "test_fpm_policy", "test_large_selected_site_endpoints",
-            "test_nginx_observation", "test_site_changes", "test_status_inspect",
-            "test_status_tls", "test_status_unbound", "test_vhost_drift",
-            "test_wp_settings", "test_wp_urls", "test_wp_xmlrpc",
-        ),
-        "ach_customizer_hosts": ("test_nginx_observation", "test_vhost_drift"),
-        "ach_customizer_hosts_manage": ("test_hosts_inspect", "test_php_discovery"),
-        "ach_customizer_monitor": ("test_hosts_inspect",),
-        "ach_customizer_state": ("test_hosts_inspect",),
-        "ach_customizer_wp_terminal": ("test_activity", "test_hosts_inspect"),
-    }
-    for helper, tests in implicit.items():
-        for test in tests:
-            if test in graph:
-                graph[test].add(helper)
+    graph = None
+
+    def dependencies():
+        nonlocal graph
+        if graph is not None:
+            return graph
+        files = native_files | qa_files | test_files
+        # Tests sometimes load modules by file path or mock target string. Scan
+        # identifiers as well as imports so these dependencies aren't lost.
+        graph = {name: _words(path) & files.keys() - {name}
+                 for name, path in files.items()}
+        # The native entrypoint is a hub importing every operation. Its own
+        # changes affect all endpoint tests; an operation change must not, via
+        # this hub alone, select every unrelated endpoint. Endpoint test modules
+        # identify their feature through their imports, mock targets and fixtures.
+        # Shared/unknown contracts receive broad evidence below.
+        graph.pop(MAIN, None)
+        # These two mixed contract files have independently selected classes.
+        graph.pop("test_plugin_contract", None)
+        graph.pop("test_wordpress_bridge", None)
+        # Selector tests inspect the planner, not the production feature graph.
+        graph.pop("test_check_changes", None)
+        # Native endpoint calls may reach shared helpers without naming them in
+        # the test module. These edges were observed by tracing the complete
+        # native suite; keep them here rather than treating the main hub as
+        # a dependency of every test for every leaf change.
+        implicit = {
+            "ach_customizer_activity": (
+                "test_cache_policy", "test_fpm_policy", "test_large_selected_site_endpoints",
+                "test_nginx_observation", "test_site_changes", "test_status_inspect",
+                "test_status_tls", "test_status_unbound", "test_vhost_drift",
+                "test_wp_settings", "test_wp_urls", "test_wp_xmlrpc",
+            ),
+            "ach_customizer_hosts": ("test_nginx_observation", "test_vhost_drift"),
+            "ach_customizer_hosts_manage": ("test_hosts_inspect", "test_php_discovery"),
+            "ach_customizer_monitor": ("test_hosts_inspect",),
+            "ach_customizer_state": ("test_hosts_inspect",),
+            "ach_customizer_wp_terminal": ("test_activity", "test_hosts_inspect"),
+        }
+        for helper, tests in implicit.items():
+            for test in tests:
+                if test in graph:
+                    graph[test].add(helper)
+        return graph
+
     test_names = {name for name in test_files if name.startswith("test_")}
     feature_tests = test_names - {
         "test_plugin_contract", "test_wordpress_bridge", "test_check_changes"
     }
 
     def select(seeds):
-        affected = _dependents(seeds, graph)
+        affected = _dependents(seeds, dependencies())
         plan.python_tests.update(affected & feature_tests)
         return affected
 
@@ -129,10 +148,9 @@ def impact(root, changes, *, full=False):
     for status, path in changes:
         existing = root / path
         added_or_removed = status[0] != "M"
-        if existing.is_file() and existing.suffix in {".py", ".php", ".sh", ".cjs"}:
-            plan.syntax.add(path)
-        if path in {".github/workflows/ci.yml", "scripts/check_changes.py"}:
-            plan.broaden("validation mechanism changed")
+        if path == "achworks.yaml":
+            # Koinon discovery metadata, not a packaged/runtime input.
+            continue
         elif path == "LICENSE":
             plan.python_tests.update({PACKAGE, BRIDGE_PACKAGE, BRIDGE_METADATA})
         elif path == "scripts/build_plugin.py":
@@ -157,7 +175,7 @@ def impact(root, changes, *, full=False):
                 # Entry-point-only or otherwise unclassified native tests
                 # need conservative evidence rather than being forgotten.
                 for name in feature_tests:
-                    if graph[name] & native_files.keys() == {MAIN}:
+                    if dependencies()[name] & native_files.keys() == {MAIN}:
                         plan.python_tests.add(name)
                 if not affected & feature_tests and existing.stem != MAIN:
                     native_all()
@@ -181,12 +199,17 @@ def impact(root, changes, *, full=False):
         elif path.startswith(BRIDGE):
             rel = path.removeprefix(BRIDGE)
             if rel == "readme.txt":
-                plan.python_tests.update({BRIDGE_METADATA, BRIDGE_PACKAGE})
+                plan.python_tests.add(BRIDGE_METADATA + ".test_standard_wordpress_readme_matches_plugin_version")
+                if added_or_removed:
+                    plan.python_tests.add(BRIDGE_PACKAGE)
             elif rel.startswith("languages/"):
-                plan.python_tests.update({
-                    BRIDGE_CATALOG, BRIDGE_PACKAGE,
-                    BRIDGE_RUNTIME + ".test_admin_locale_rendering_preserves_brand_and_technical_values",
-                })
+                plan.python_tests.add(BRIDGE_CATALOG)
+                if rel.endswith(".mo"):
+                    plan.python_tests.add(
+                        BRIDGE_RUNTIME + ".test_admin_locale_rendering_preserves_brand_and_technical_values"
+                    )
+                if added_or_removed:
+                    plan.python_tests.add(BRIDGE_PACKAGE)
             elif rel.endswith(".php"):
                 plan.python_tests.update({BRIDGE_RUNTIME, BRIDGE_CATALOG})
                 if rel == "ach-aapanel-bridge.php":
@@ -201,7 +224,10 @@ def impact(root, changes, *, full=False):
                 plan.python_tests.add("test_wordpress_bridge")
         elif path.startswith("scripts/qa_"):
             if existing.suffix == ".py":
-                select({existing.stem})
+                if added_or_removed or existing.stem not in qa_files:
+                    plan.broaden("QA helper inventory changed: " + path)
+                else:
+                    select({existing.stem})
             elif existing.suffix == ".php" and path == "scripts/qa_nginx_helper_241.php":
                 plan.python_tests.add("test_qa_nginx_helper_241")
             else:
@@ -243,6 +269,38 @@ def git_changes(base, head='HEAD'):
     return list(zip(raw[0:-1:2], raw[1:-1:2]))
 
 
+def source_changes(base, head="HEAD"):
+    """Compare committed blobs; a mode/type/rename change is never copy-only."""
+    changes = []
+    for status, path in git_changes(base, head):
+        if documentation(path):
+            continue
+        compare = (python_comment_only if path.endswith(".py") else
+                   php_comment_only if path.endswith(".php") and path != BRIDGE + "ach-aapanel-bridge.php" else
+                   presentation_copy_only if path == NATIVE + "index.html" else None)
+        if status == "M" and compare:
+            modes = [subprocess.check_output(
+                ["git", "ls-tree", rev, "--", path], cwd=ROOT).split(b" ", 1)[0]
+                for rev in (base, head)]
+            if modes[0] == modes[1] and modes[0] in {b"100644", b"100755"}:
+                before, after = (subprocess.check_output(
+                    ["git", "show", rev + ":" + path], cwd=ROOT)
+                    for rev in (base, head))
+                if before != after and compare(before, after):
+                    if path.endswith(".py"):
+                        # The conservative dependency scanner also sees string
+                        # and comment references. A changed named edge earns
+                        # normal selection until explicitly reconciled.
+                        names = rb"\b(?:ach_customizer_|test_|qa_|support_)[A-Za-z0-9_]+\b"
+                        if set(re.findall(names, before)) != set(re.findall(names, after)):
+                            changes.append((status, path))
+                            continue
+                    print("Presentation/comment-only:", path, flush=True)
+                    continue
+        changes.append((status, path))
+    return changes
+
+
 def _run(args, *, env=None):
     print("+", " ".join(map(str, args)), flush=True)
     subprocess.run(args, cwd=ROOT, env=env, check=True)
@@ -262,6 +320,7 @@ def execute(plan, *, list_only=False):
         syntax = {str(p.relative_to(ROOT)) for directory in (NATIVE, "scripts", "tests")
                   for p in (ROOT / directory).rglob("*.py")}
         syntax.add(NATIVE + "install.sh")
+        syntax.update(plan.syntax)
     else:
         targets = _test_targets(plan)
         syntax = plan.syntax.copy()
@@ -275,10 +334,15 @@ def execute(plan, *, list_only=False):
     if list_only:
         return
     php_tests = {"test_cache_bridge", "test_cache_wordpress", "test_qa_nginx_helper_241",
-                 "test_wordpress_bridge", "test_wordpress_role_persistence", "test_wp_urls"}
-    if (plan.full or any(t.split(".")[0] in php_tests for t in targets)
-            or any(path.endswith(".php") for path in syntax)) and not shutil.which("php"):
+                 "test_wordpress_role_persistence", "test_wp_urls"}
+    needs_php = (plan.full or any(t.split(".")[0] in php_tests for t in targets)
+                 or any(t == "test_wordpress_bridge" or t.startswith(BRIDGE_RUNTIME)
+                        for t in targets)
+                 or any(path.endswith(".php") for path in syntax))
+    if needs_php and not shutil.which("php"):
         raise RuntimeError("PHP CLI is required for the selected checks")
+    if (plan.full or "test_qa_woocommerce_native_cache_runtime" in targets) and not shutil.which("openssl"):
+        raise RuntimeError("OpenSSL is required for the selected TLS fixture checks")
     for path in sorted(syntax):
         source = ROOT / path
         if source.suffix == ".py":
@@ -303,44 +367,44 @@ def execute(plan, *, list_only=False):
         _run(["node", "--test", "tests/test_inventory_ui.cjs"])
 
 
-def run_title(number, base):
-    return f"Source checks PR {number} base {base}"
+def run_title(number, base, merge):
+    return f"Source checks PR {number} base {base} merge {merge}"
+
+
+def merge_parents(commit):
+    raw = subprocess.check_output(
+        ["git", "cat-file", "commit", commit], cwd=ROOT, text=True
+    ).split("\n\n", 1)[0]
+    return [line.removeprefix("parent ") for line in raw.splitlines()
+            if line.startswith("parent ")]
 
 
 def reusable_run(runs, *, number, base, before, workflow_id):
-    """Accept only completed success from the same workflow, PR and exact base."""
-    return next((r for r in runs if
-                 r.get("workflow_id") == workflow_id
-                 and r.get("event") == "pull_request"
-                 and r.get("status") == "completed"
-                 and r.get("conclusion") == "success"
-                 and r.get("head_sha") == before
-                 and r.get("display_title") == run_title(number, base)), None)
+    prefix = f"Source checks PR {number} base {base} merge "
+    for run in runs:
+        title = run.get("display_title", "")
+        merge = title.removeprefix(prefix)
+        if (title.startswith(prefix) and re.fullmatch(r"[0-9a-f]{40}", merge)
+                and run.get("workflow_id") == workflow_id
+                and run.get("event") == "pull_request"
+                and run.get("status") == "completed"
+                and run.get("conclusion") == "success"
+                and run.get("head_sha") == before):
+            return run, merge
+    return None
 
 
-def pr_reuse(event, *, token, repository, api_url):
-    """A docs-only follow-up may reuse the previous successful source evidence."""
+def previous_merge(event, *, token, repository, api_url):
+    """Return verified previous integration identity, never just a branch tip."""
     pr = event["pull_request"]
     number, base, head = pr["number"], pr["base"]["sha"], pr["head"]["sha"]
-    # The run title is itself a claim about the tested base. Verify both parents
-    # before any successful PR job can publish that claim.
-    parents = subprocess.check_output(["git", "show", "-s", "--format=%P", "HEAD"],
-                                      cwd=ROOT, text=True).strip().split()
-    if parents != [base, head]:
-        raise RuntimeError("PR event and checked-out merge parents differ; rerun on the current merge candidate")
+    if merge_parents("HEAD") != [base, head]:
+        raise RuntimeError("PR event and checked-out merge parents differ; use the current merge candidate")
     before = event.get("before", "")
     if (event.get("action") != "synchronize" or before == head
             or not re.fullmatch(r"[0-9a-f]{40}", before) or not token):
-        return None
+        return base
     try:
-        # The previous head may not be in the shallow merge checkout, notably
-        # for a force-push. Missing history or API evidence always means run.
-        if subprocess.run(["git", "cat-file", "-e", before + "^{commit}"],
-                          cwd=ROOT, capture_output=True).returncode:
-            subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", before],
-                           cwd=ROOT, check=True, capture_output=True, timeout=25)
-        if any(not documentation(path) for _, path in git_changes(before, head)):
-            return None
         url = f"{api_url}/repos/{repository}/actions/workflows/ci.yml"
         def get(url):
             request = Request(url, headers={"Authorization": "Bearer " + token,
@@ -350,21 +414,27 @@ def pr_reuse(event, *, token, repository, api_url):
         workflow_id = get(url)["id"]
         query = urlencode({"event": "pull_request", "head_sha": before,
                            "status": "success", "per_page": 100})
-        return reusable_run(get(url + "/runs?" + query)["workflow_runs"],
-                            number=number, base=base, before=before, workflow_id=workflow_id)
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-        print(f"Prior source evidence unavailable ({type(exc).__name__}); run affected checks.", flush=True)
-        return None
+        match = reusable_run(get(url + "/runs?" + query)["workflow_runs"],
+                             number=number, base=base, before=before, workflow_id=workflow_id)
+        if match:
+            run, merge = match
+            if subprocess.run(["git", "cat-file", "-e", merge + "^{commit}"],
+                              cwd=ROOT, capture_output=True).returncode:
+                subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", merge],
+                               cwd=ROOT, check=True, capture_output=True, timeout=25)
+            if merge_parents(merge) == [base, before]:
+                print("Reusing unchanged inputs from:", run["html_url"], flush=True)
+                print("Previous tested integration:", merge, flush=True)
+                return merge
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"Prior integration evidence unavailable ({type(exc).__name__}); check PR impact.", flush=True)
+    return base
 
 
-def check_reuse():
+def pr_base():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    run = pr_reuse(event, token=os.environ.get("GH_TOKEN", ""),
-                   repository=os.environ["GITHUB_REPOSITORY"], api_url=os.environ["GITHUB_API_URL"])
-    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-        out.write("reused=" + ("true" if run else "false") + "\n")
-    if run:
-        print("Reusing unchanged source evidence:", run["html_url"], flush=True)
+    return previous_merge(event, token=os.environ.get("GH_TOKEN", ""),
+                          repository=os.environ["GITHUB_REPOSITORY"], api_url=os.environ["GITHUB_API_URL"])
 
 
 def main():
@@ -372,13 +442,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--base", help="Compare this Git commit against checked-out HEAD")
     mode.add_argument("--full", action="store_true", help="Run all source tests")
-    mode.add_argument("--reuse-pr", action="store_true", help="Check exact prior PR evidence in Actions")
+    mode.add_argument("--pr", action="store_true", help="Check the PR integration delta, reusing verified prior evidence")
     parser.add_argument("--list", action="store_true", help="Print selection without running checks")
     args = parser.parse_args()
-    if args.reuse_pr:
-        check_reuse()
-        return
-    execute(impact(ROOT, git_changes(args.base) if args.base else [], full=args.full),
+    base = pr_base() if args.pr else args.base
+    execute(impact(ROOT, source_changes(base) if base else [], full=args.full),
             list_only=args.list)
 
 
