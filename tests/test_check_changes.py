@@ -81,6 +81,15 @@ class ValidationRoutingTests(unittest.TestCase):
         self.assertFalse(p.python_tests or p.node or p.full)
         self.assertEqual(p.syntax, {"tests/manual/control_alignment_browser.cjs"})
 
+    def test_shared_well_known_fixture_selects_all_automated_consumers(self):
+        fixture = "tests/fixtures/native-well-known.conf"
+        for status in ("M", "D"):
+            with self.subTest(status=status):
+                plan = impact(ROOT, [(status, fixture)])
+                self.assertEqual(plan.python_tests,
+                                 {"test_cache_audit", "test_cache_manage", "test_monitor"})
+                self.assertFalse(plan.full or plan.node or plan.syntax)
+
     def test_unknown_and_validation_changes_get_broad_checks(self):
         for path in ("scripts/check_changes.py", "scripts/nonfunctional.py", ".github/workflows/ci.yml", "unknown.ini"):
             self.assertTrue(self.plan(path).full, path)
@@ -193,10 +202,19 @@ class ContentOnlyTests(unittest.TestCase):
                 self.assertFalse(presentation_copy_only(old, candidate))
         fake = b'<textarea><button type="button">Old</button></textarea>'
         self.assertFalse(presentation_copy_only(fake, fake.replace(b"Old", b"New")))
-        real = (ROOT / NATIVE / "index.html").read_bytes()
-        changed = real.replace(b">Check protection readiness</button>", b">Inspect protection readiness</button>")
-        self.assertNotEqual(real, changed)
-        self.assertTrue(presentation_copy_only(real, changed))
+        # Representative control, independent of shipped editorial wording.
+        control = (b'<div class="ach-controls"><button id="guard-preview" type="button" '
+                   b'disabled data-ach-disabled-help="Select a site.">')
+        suffix = b'</button></div><script>const control = "guard-preview";</script>'
+        previous = control + b"Check readiness" + suffix
+        for label in (b"Inspect site", b"Review &amp; continue", b"Check again"):
+            with self.subTest(label=label):
+                changed = control + label + suffix
+                self.assertTrue(previous != changed)
+                self.assertTrue(presentation_copy_only(previous, changed))
+                self.assertFalse(presentation_copy_only(
+                    previous, changed.replace(b" disabled ", b" ")))
+                previous = changed
         self.assertTrue(presentation_copy_only(b"<h4>Old</h4>", b"<h4>New</h4>"))
         self.assertFalse(presentation_copy_only(b"<h4>Old</h4>", b"<h3>New</h3>"))
         self.assertFalse(presentation_copy_only(b'<h4 id="status">Old</h4>',

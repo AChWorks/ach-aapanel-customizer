@@ -3311,8 +3311,9 @@ test('Slow native Cache response retains server recovery evidence; network loss 
 
 test('Cache Restore consent distinguishes conditional reload from no-op recovery', () => {
   assert.match(html,/I reviewed the saved recovery identity and approve restoring this site's Cache state\. Nginx may reload; verified unactivated recovery does not\./);
-  assert.match(html,/id="ach-cache-activation-restore"[^>]*>Restore saved Cache \/ recovery<\/button>/);
-  assert.doesNotMatch(html,/Restore saved Cache \(reload Nginx\)/);
+  // The consent disclosure owns the conditional reload warning. The
+  // control is identified structurally, not by mutable editorial copy.
+  assert.match(html,/<button\b[^>]*\bid="ach-cache-activation-restore"[^>]*>\s*[^<\s][^<]*<\/button>/);
 });
 
 test('Prepublication Cache journal is recoverable from UI without false activation proof', () => {

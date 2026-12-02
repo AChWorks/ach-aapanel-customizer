@@ -240,7 +240,8 @@ def impact(root, changes, *, full=False):
             if existing.is_file() and existing.suffix not in {".py", ".cjs", ".php", ".sh"}:
                 plan.broaden("unclassified manual fixture: " + path)
         elif path == "tests/fixtures/native-well-known.conf":
-            plan.python_tests.update({"test_cache_audit", "test_cache_manage"})
+            # Shared by Cache audit/management and PHP impact discovery.
+            plan.python_tests.update({"test_cache_audit", "test_cache_manage", "test_monitor"})
         elif path.startswith("tests/") and existing.suffix == ".py" and existing.parent == root / "tests":
             if existing.stem in test_names:
                 plan.python_tests.add(existing.stem)
